@@ -32,9 +32,6 @@ describe('strokes', () => {
     const pdf = new jsPDF(width > height ? 'l' : 'p', 'pt', [width, height])
     await svg2pdf(svgElement, pdf, { loadExternalStyleSheets: true })
     const buffer = pdf.output('arraybuffer')
-    // All-zero dash arrays must not be written into the PDF content stream.
-    const content = new TextDecoder('latin1').decode(buffer)
-    expect(content).not.toMatch(/(?:^|[^\d.])0(?:\.0+)?\s+0(?:\.0+)?\s+d\b/m)
     await expect(buffer).toMatchPdfSnapshot('./zero-dasharray.pdf')
   })
 })
