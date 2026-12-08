@@ -1,0 +1,40 @@
+name: VisualCI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  pdfs:
+    name: Test PDFs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 26
+      - run: npm ci
+      - run: npm run playwright:install
+      - name: Compare with the reference PDFs (npm test)
+        continue-on-error: true
+        run: npm test
+      - name: Write every test PDF (npm run test:ci)
+        run: npm run test:ci
+      - name: Collect the PDFs
+        run: |
+          mkdir visualci-pdfs
+          for f in $(git ls-files 'test/**/*.pdf'); do
+            name=${f#test/}; name=${name%.pdf}
+            cp "$f" "visualci-pdfs/${name//\//--}.pdf"
+          done
+          ls visualci-pdfs | wc -l
+      - uses: DocSpring/visualci/clients/github-action@v0.2.43
+        with:
+          token: ${{ secrets.VISUALCI_TOKEN }}
+          upload: visualci-pdfs
